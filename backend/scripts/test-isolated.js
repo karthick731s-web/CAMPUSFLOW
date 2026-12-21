@@ -6,7 +6,7 @@ const { spawn } = require('node:child_process');
 const env = process.env;
 if (env.NODE_ENV === 'production' || !['localhost', '127.0.0.1'].includes(env.DB_HOST)) throw Error('Local development only');
 Object.assign(env, {
-  NODE_ENV: 'test', DB_NAME: 'campus_test_' + crypto.randomBytes(8).toString('hex'),
+  NODE_ENV: 'test', CLIENT_URL: 'https://campusflow-git-main-repo3.vercel.app', DB_NAME: 'campus_test_' + crypto.randomBytes(8).toString('hex'),
   JWT_SECRET: crypto.randomBytes(48).toString('hex'), DEMO_PASSWORD: crypto.randomUUID(),
   JWT_EXPIRES_IN: '1h', UPLOAD_DIR: require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'campus-')),
 });

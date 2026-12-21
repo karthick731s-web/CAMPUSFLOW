@@ -11,11 +11,13 @@ const { notFound, errorHandler } = require('./middleware/error');
 
 const app = express();
 const prod = process.env.NODE_ENV === 'production';
+const origins = (process.env.CLIENT_URL || (prod ? '' : 'http://localhost:5173'))
+  .split(',').map(value => value.trim().replace(/\/$/, ''));
 if (prod) {
   const env = process.env;
   if (['DB_HOST','DB_NAME','DB_USER','DB_PASSWORD','UPLOAD_DIR','CLIENT_URL','JWT_SECRET'].some(k => !env[k]?.trim())
     || env.JWT_SECRET.length < 32 || new Set(env.JWT_SECRET).size < 12 || env.DB_USER.toLowerCase() === 'root'
-    || env.CLIENT_URL.split(',').some(o => !o.startsWith('https://') || new URL(o).origin !== o)
+    || origins.some(o => !o.startsWith('https://') || new URL(o).origin !== o)
     || !/^(?:[1-9]|[1-5][0-9]|60)m$|^1h$/.test(env.JWT_EXPIRES_IN || '1h'))
     throw new Error('Invalid production configuration');
 }
@@ -28,7 +30,7 @@ app.use('/api', (req, res, next) => {
   next();
 });
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
-app.use(cors({ origin: (process.env.CLIENT_URL || 'http://localhost:5173').split(','), credentials: false }));
+app.use(cors({ origin: origins, credentials: false }));
 app.use('/api', rateLimit({ windowMs: 60000, max: 300 }));
 app.use(express.json({ limit: '128kb' }));
 if (process.env.NODE_ENV !== 'test') app.use(morgan(':method :status :response-time ms'));

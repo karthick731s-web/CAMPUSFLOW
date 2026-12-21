@@ -22,6 +22,32 @@ const login = async (email) => (await call('POST', '/auth/login', null, { email,
 const typeId = async (t, code) => (await call('GET', '/request-types', t)).data.find((x) => x.code === code).id;
 const pendingFor = async (t, requestId) => (await call('GET', '/approvals/pending', t)).data.find((p) => p.request_id === requestId);
 
+test('trusted browser preflight, registration, login and student dashboard', async () => {
+  const origin = 'https://campusflow-git-main-repo3.vercel.app';
+  for (const site of [origin, 'https://untrusted.invalid']) {
+    const response = await fetch(API + '/auth/login', { method: 'OPTIONS', headers: {
+      Origin: site, 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type',
+    } });
+    assert.equal(response.headers.get('access-control-allow-origin'), site === origin ? origin : null);
+  }
+  const departments = await call('GET', '/auth/departments');
+  assert.equal(departments.status, 200);
+  const id = Date.now();
+  const form = { name: 'Test Student', email: 'student' + id + '@example.org',
+    register_no: 'TEST' + id, department_id: departments.data[0].id, password: PASSWORD };
+  assert.equal((await call('POST', '/auth/register', null, {})).status, 422);
+  const created = await call('POST', '/auth/register', null, form);
+  assert.equal(created.status, 201);
+  assert.equal(created.data.user.role, 'STUDENT');
+  assert.equal((await call('POST', '/auth/register', null, form)).status, 409);
+  const result = await call('POST', '/auth/login', null, { email: form.email, password: PASSWORD });
+  assert.equal(result.status, 200);
+  assert.equal(result.data.user.password_hash, undefined);
+  assert.equal((await call('GET', '/auth/me', result.data.token)).data.id, created.data.user.id);
+  assert.equal((await call('GET', '/dashboard', result.data.token)).status, 200);
+  assert.equal((await call('GET', '/missing-route')).status, 404);
+});
+
 async function newRequest(t, code, extra) {
   const details = {
     LEAVE: { leave_type: 'Personal', reason: 'Family event' },

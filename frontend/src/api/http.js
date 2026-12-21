@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-export const http = axios.create({ timeout: 30000, baseURL: import.meta.env.VITE_API_URL || '/api' });
+export const http = axios.create({ timeout: 30000, baseURL: import.meta.env.VITE_API_URL });
 
 http.interceptors.request.use((config) => {
   const token = sessionStorage.getItem('token');
