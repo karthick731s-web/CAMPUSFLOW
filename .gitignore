@@ -1,0 +1,11 @@
+node_modules
+.env
+dist
+backend/uploads/*
+!backend/uploads/.gitkeep
+.DS_Store
+
+.env.*
+!.env.example
+*.key
+*.pem
