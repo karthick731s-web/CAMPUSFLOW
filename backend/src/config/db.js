@@ -19,15 +19,29 @@ pool.pool.on('connection', (c) => c.query("SET time_zone = '+00:00'"));
 /** Runs fn inside a transaction (READ COMMITTED). Commits on success, rolls back on any error. */
 async function withTx(fn) {
   const conn = await pool.getConnection();
-  if (process.env.NODE_ENV !== 'production') try {
-    await conn.query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+
+  try {
+    await conn.query(
+      'SET TRANSACTION ISOLATION LEVEL READ COMMITTED'
+    );
+
     await conn.beginTransaction();
+
     const result = await fn(conn);
+
     await conn.commit();
+
     return result;
+
   } catch (err) {
-    await conn.rollback();
+    try {
+      await conn.rollback();
+    } catch (rollbackError) {
+      console.error('Transaction rollback failed');
+    }
+
     throw err;
+
   } finally {
     conn.release();
   }
